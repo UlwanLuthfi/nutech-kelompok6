@@ -14,7 +14,19 @@ function createApp(db) {
       res.json(rows);
     } catch (err) { next(err); }
   });
-  
+
+  app.get('/health', async (req, res) => {
+    // FORCE_UNHEALTHY=true dipakai untuk mendemokan rollback
+    if (process.env.FORCE_UNHEALTHY === 'true') return res.status(500).json({ status: 'forced' });
+    try {
+      await db.query('SELECT 1');
+      return res.json({ status: 'ok', version: process.env.APP_VERSION || 'dev' });
+    } catch (err) {
+      log('ERROR', 'health check gagal', { error: err.message });
+      return res.status(503).json({ status: 'db_down' });
+    }
+  });
+
   app.post('/api/orders', async (req, res, next) => {
     const items = req.body && req.body.items;
     const valid = Array.isArray(items) && items.length > 0 && items.every((i) =>
