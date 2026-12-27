@@ -1,5 +1,6 @@
 const express = require('express');
 const client = require('prom-client');
+const path = require('path');
 const log = (level, message, extra = {}) =>
   process.stdout.write(JSON.stringify({ time: new Date().toISOString(), level, message, ...extra }) + '\n');
 
@@ -7,6 +8,7 @@ function createApp(db) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '10kb' }));
+  app.use(express.static(path.join(__dirname, '..', 'public')));
 
     const registry = new client.Registry();
   client.collectDefaultMetrics({ register: registry });
