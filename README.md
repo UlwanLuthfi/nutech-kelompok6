@@ -129,7 +129,7 @@ git config user.email
 ### 2. Clone Repository dan Uji Push Branch Fitur
 
 ```bash
-git clone [https://github.com/UlwanLuthfi/nutech-kelompok6.git](https://github.com/UlwanLuthfi/nutech-kelompok6.git)
+git clone https://github.com/UlwanLuthfi/nutech-kelompok6.git
 cd nutech-kelompok6
 git fetch --all
 git checkout develop
