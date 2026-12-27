@@ -1,175 +1,175 @@
-# NuTech Digital E-Commerce - DevSecOps Capstone
+# NuTech Digital E-Commerce (Capstone DevSecOps)
 
-End-to-end DevSecOps pipeline for a Node.js (Express) and PostgreSQL e-commerce application (product catalog, cart, and checkout), covering GitFlow, Jenkins CI/CD, SonarQube SAST, Ansible automation, Docker multi-stage containers, Prometheus/Grafana monitoring, and ELK centralized logging.
+Pipeline DevSecOps end-to-end untuk aplikasi e-commerce berbasis Node.js (Express) dan PostgreSQL (katalog produk, keranjang, dan checkout). Proyek ini mengintegrasikan GitFlow, Jenkins CI/CD, SonarQube SAST, otomasi Ansible, container multi-stage Docker, monitoring Prometheus/Grafana, dan centralized logging dengan ELK Stack.
 
-## Repository Structure
+## Struktur Repository
 
 ```text
 .
-├── app/                         # Node.js Express app, PostgreSQL client, Jest unit tests
-├── jenkins/                     # Jenkins config docs and notification helpers
+├── app/                         # Aplikasi Node.js Express, koneksi PostgreSQL, dan unit test Jest
+├── jenkins/                     # Dokumentasi konfigurasi Jenkins dan helper notifikasi
 ├── ansible/
 │   ├── inventory/
 │   │   ├── staging/
 │   │   └── production/
 │   ├── provision.yml
 │   └── deploy.yml
-├── nginx/                       # Custom nginx.conf with stub_status and $request_time
-├── monitoring/                  # prometheus.yml and alert.rules.yml
+├── nginx/                       # Konfigurasi nginx.conf kustom (stub_status dan $request_time)
+├── monitoring/                  # prometheus.yml dan alert.rules.yml
 ├── grafana/
-│   └── provisioning/dashboards/ # YAML provider and 8-panel JSON dashboard
-├── elk/                         # logstash.conf, filebeat.yml, Kibana saved objects
-├── docs/                        # Architecture diagram and team documentation
+│   └── provisioning/dashboards/ # YAML provider dan JSON dashboard 8 panel
+├── elk/                         # logstash.conf, filebeat.yml, dan saved objects Kibana
+├── docs/                        # Diagram arsitektur dan dokumentasi teknis kelompok
 ├── Jenkinsfile                  # Declarative Multibranch Pipeline
-└── docker-compose.yml           # Local and integrated runtime stack
+└── docker-compose.yml           # Stack runtime lokal dan terintegrasi
 ```
 
-## Architecture Flow
+## Alur Arsitektur
 
 ```text
 feature/* -> Pull Request -> develop -> Jenkins: Checkout -> Build -> Unit Test
-  -> SAST SonarQube -> Archive -> Build & Push Image (SHA tag)
+  -> SAST SonarQube -> Archive -> Build & Push Image (tag SHA)
   -> Deploy Staging -> Health Check (/health)
 
 develop -> Pull Request -> main -> CI -> Merge -> CI -> Production Gate (input)
-  -> Deploy Production -> Health Check -> (on failure) Automated Rollback
+  -> Deploy Production -> Health Check -> (gagal) Rollback otomatis
 
-Runtime:  Nginx -> App -> PostgreSQL
-Metrics:  App (/metrics), node-exporter, cAdvisor, nginx-exporter -> Prometheus -> Grafana / Alertmanager
-Logs:     Containers (Filebeat) -> Logstash (5044) -> Elasticsearch -> Kibana
+Runtime: Nginx -> App -> PostgreSQL
+Metrik:  App (/metrics), node-exporter, cAdvisor, nginx-exporter -> Prometheus -> Grafana / Alertmanager
+Log:     Container (Filebeat) -> Logstash (5044) -> Elasticsearch -> Kibana
 ```
 
-*(Replace or embed the final architecture diagram image under `docs/` here.)*
+*(Ganti atau sematkan gambar diagram arsitektur final dari folder `docs/` di bagian ini.)*
 
-## Shared Technical Contract
+## Kontrak Teknis Bersama
 
-All team members must follow these names, ports, variables, and log formats so Compose, Nginx, Ansible, Jenkins, Prometheus, and ELK integrate cleanly without conflicts.
+Seluruh anggota wajib mengikuti daftar nama service, port, variabel environment, network, dan format log di bawah ini agar integrasi antara Compose, Nginx, Ansible, Jenkins, Prometheus, dan ELK berjalan tanpa bentrok.
 
-### 1. Services and Ports
+### 1. Daftar Service dan Port
 
-| Service | Host Port | Container Port | Notes |
+| Service | Host Port | Container Port | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `nginx-prod` | `8080` | `80` | Public entry for production (internal `stub_status` on `8082`) |
-| `nginx-staging` | `8081` | `80` | Public entry for staging |
-| `app-prod` | `3002` (debug only) | `3000` | Node.js Express production container |
-| `app-staging` | `3001` (debug only) | `3000` | Node.js Express staging container |
-| `db-prod` | internal only | `5432` | PostgreSQL `nutech_prod` (optional localhost bind `5434:5432`) |
-| `db-staging` | internal only | `5432` | PostgreSQL `nutech_staging` (optional localhost bind `5433:5432`) |
-| `jenkins` | `8090` | `8080` | Moved off `8080` to avoid colliding with `nginx-prod` (agent port `50000`) |
-| `sonarqube` | `9000` | `9000` | Standard Experience severity mode enabled |
-| `cadvisor` | `8085` | `8080` | Container metrics exporter |
-| `node-exporter` | `9100` | `9100` | Host metrics exporter |
-| `nginx-exporter` | `9113` | `9113` | Scrapes Nginx `stub_status` |
-| `prometheus` | `9090` | `9090` | Scrapes app, host, cAdvisor, and Nginx |
-| `alertmanager` | `9093` | `9093` | Routes alerts to team Discord webhook |
-| `grafana` | `3030` | `3000` | Moved off `3000` to avoid colliding with `app` |
-| `elasticsearch` | `9200` (localhost) | `9200` | Single-node mode (`discovery.type=single-node`) |
-| `logstash` | `5044` | `5044` | Beats input from Filebeat |
-| `kibana` | `5601` | `5601` | Dashboards and alert rule (>10 errors / 5 min) |
+| `nginx-prod` | `8080` | `80` | Entry point production (`stub_status` internal di port `8082`) |
+| `nginx-staging` | `8081` | `80` | Entry point staging |
+| `app-prod` | `3002` (debug saja) | `3000` | Container Node.js Express production |
+| `app-staging` | `3001` (debug saja) | `3000` | Container Node.js Express staging |
+| `db-prod` | internal saja | `5432` | PostgreSQL `nutech_prod` (opsional bind localhost `5434:5432`) |
+| `db-staging` | internal saja | `5432` | PostgreSQL `nutech_staging` (opsional bind localhost `5433:5432`) |
+| `jenkins` | `8090` | `8080` | Digeser dari `8080` agar tidak bentrok dengan `nginx-prod` (port agent `50000`) |
+| `sonarqube` | `9000` | `9000` | Gunakan mode severity Standard Experience |
+| `cadvisor` | `8085` | `8080` | Exporter metrik container |
+| `node-exporter` | `9100` | `9100` | Exporter metrik sistem host |
+| `nginx-exporter` | `9113` | `9113` | Scrape `stub_status` Nginx |
+| `prometheus` | `9090` | `9090` | Scrape app, host, cAdvisor, dan Nginx |
+| `alertmanager` | `9093` | `9093` | Meneruskan alert ke Discord Webhook tim |
+| `grafana` | `3030` | `3000` | Digeser dari `3000` agar tidak bentrok dengan `app` |
+| `elasticsearch` | `9200` (localhost) | `9200` | Mode single-node (`discovery.type=single-node`) |
+| `logstash` | `5044` | `5044` | Input Beats dari Filebeat |
+| `kibana` | `5601` | `5601` | Dashboard dan alert rule (>10 error / 5 menit) |
 
-### 2. Image Naming, Tagging, and Networks
+### 2. Penamaan Image, Tag, dan Network
 
 * **Registry:** GitHub Container Registry (`GHCR`)
-* **App Image Name:** `ghcr.io/<owner>/nutech-app`
-* **Tagging Policy:** Always tag and deploy using commit SHA (e.g., `sha-<short_sha>`). Do not rely solely on `latest`.
+* **Nama Image Aplikasi:** `ghcr.io/ulwanluthfi/nutech-app` (wajib huruf kecil)
+* **Kebijakan Tag:** Selalu build dan deploy menggunakan tag commit SHA (contoh: `sha-<short_sha>`). Jangan hanya mengandalkan tag `latest`.
 * **Docker Networks:**
-  * `nutech-staging-net` (staging runtime)
-  * `nutech-prod-net` (production runtime)
-  * `nutech-obs-net` (shared external network connecting apps/Nginx to Prometheus, Grafana, and ELK)
-* **Compose Project Names:** `nutech-staging`, `nutech-prod`, and `nutech-obs`
+  * `nutech-staging-net` (runtime staging)
+  * `nutech-prod-net` (runtime production)
+  * `nutech-obs-net` (network eksternal bersama yang menghubungkan app/Nginx ke Prometheus, Grafana, dan ELK)
+* **Nama Project Compose:** `nutech-staging`, `nutech-prod`, dan `nutech-obs`
 
-### 3. Environment Variables Contract
+### 3. Kontrak Variabel Environment
 
-Never commit real values or `.env` files. Keep secrets in Ansible Vault or Jenkins Credentials.
+Dilarang melakukan commit nilai sensitif atau file `.env`. Simpan semua secret di Ansible Vault atau Jenkins Credentials.
 
-| Variable | Example (Staging) | Example (Production) | Description |
+| Variabel | Contoh (Staging) | Contoh (Production) | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `NODE_ENV` | `production` | `production` | Runtime mode |
-| `DEPLOY_ENV` | `staging` | `production` | Environment label for logs and metrics |
-| `APP_PORT` | `3000` | `3000` | Internal Express listen port |
-| `APP_VERSION` | `sha-0000000` | `sha-0000000` | Deployed image tag injected by Ansible |
-| `DB_HOST` | `db-staging` | `db-prod` | PostgreSQL service hostname |
-| `DB_PORT` | `5432` | `5432` | PostgreSQL internal port |
-| `DB_NAME` | `nutech_staging` | `nutech_prod` | Database name |
-| `DB_USER` | `nutech_app` | `nutech_app` | Database user |
-| `DB_PASSWORD` | *(Vault secret)* | *(Vault secret)* | Database password |
-| `LOG_LEVEL` | `info` | `info` | Minimum log level |
-| `SIMULATE_UNHEALTHY` | `false` | `false` | Optional flag to force `/health` HTTP 500 during rollback tests |
+| `NODE_ENV` | `production` | `production` | Mode runtime Node.js |
+| `DEPLOY_ENV` | `staging` | `production` | Label environment untuk log dan metrik |
+| `APP_PORT` | `3000` | `3000` | Port internal Express |
+| `APP_VERSION` | `sha-0000000` | `sha-0000000` | Tag image yang di-inject Ansible |
+| `DB_HOST` | `db-staging` | `db-prod` | Hostname service PostgreSQL |
+| `DB_PORT` | `5432` | `5432` | Port internal PostgreSQL |
+| `DB_NAME` | `nutech_staging` | `nutech_prod` | Nama database |
+| `DB_USER` | `nutech_app` | `nutech_app` | User database |
+| `DB_PASSWORD` | *(secret Vault)* | *(secret Vault)* | Password database |
+| `LOG_LEVEL` | `info` | `info` | Level log minimum |
+| `SIMULATE_UNHEALTHY` | `false` | `false` | Flag opsional untuk memaksa `/health` HTTP 500 saat uji rollback |
 
-### 4. Endpoints and Logging Contract
+### 4. Kontrak Endpoint dan Logging
 
-* **Health Check (`GET /health`):** Must return HTTP `200` with JSON `{ "status": "ok" }` when healthy (and HTTP `500` when unhealthy/simulated failure).
-* **Metrics (`GET /metrics`):** Prometheus text exposition format containing HTTP request counter (labeled by status code and method/route) and request duration histogram (for p50/p95/p99).
-* **Application Log Format:** Single-line JSON written to stdout containing at least `timestamp`, `level` (`INFO`, `WARN`, or `ERROR`), `service`, `env`, and `message`.
-* **Nginx Access Log Format:** Custom `log_format` must include `$request_time` for Logstash Grok parsing.
-* **Filebeat Autodiscover Label:** Every monitored container in `docker-compose.yml` must include:
+* **Health Check (`GET /health`):** Mengembalikan HTTP `200` dengan JSON `{ "status": "ok" }` saat normal, dan HTTP `500` saat unhealthy atau simulasi kegagalan.
+* **Metrics (`GET /metrics`):** Format eksposisi Prometheus berisi counter HTTP request (berlabel status code dan method/route) serta histogram durasi request (untuk p50/p95/p99).
+* **Format Log Aplikasi:** JSON satu baris ke stdout minimal memuat `timestamp`, `level` (`INFO`, `WARN`, atau `ERROR`), `service`, `env`, dan `message`.
+* **Format Log Nginx:** `log_format` kustom wajib memuat `$request_time` untuk parsing Grok di Logstash.
+* **Label Filebeat Autodiscover:** Setiap container yang dipantau di `docker-compose.yml` wajib diberi label berikut:
   ```yaml
   labels:
     co.elastic.logs/enabled: "true"
   ```
-* **Elasticsearch Index Patterns:** `nginx-logs-*` and `app-logs-*`.
+* **Pola Indeks Elasticsearch:** `nginx-logs-*` dan `app-logs-*`.
 
 ---
 
-## Git Access Verification and Contribution Workflow
+## Verifikasi Akses Git dan Alur Kontribusi
 
-Every team member must have **at least 5 meaningful non-merge commits** (target 6 to 7) on their own verified GitHub account.
+Setiap anggota kelompok wajib memiliki **minimal 5 commit bermakna (non-merge)** dari akun GitHub masing-masing (targetkan 6 sampai 7 commit sebagai cadangan).
 
-### 1. Accept Collaborator Invite and Configure Git Identity
+### 1. Terima Undangan Collaborator dan Atur Identitas Git
 
-1. Accept the GitHub repository collaborator invitation sent to your email or GitHub notifications.
-2. Verify that `user.email` matches an email address registered and verified on your GitHub account:
+1. Terima undangan collaborator repository `nutech-kelompok6` dari email atau notifikasi GitHub.
+2. Pastikan `user.email` sama persis dengan email yang terdaftar dan terverifikasi di akun GitHub masing-masing:
 
 ```bash
-git config --global user.name "Your Full Name"
-git config --global user.email "your-github-verified-email@example.com"
+git config --global user.name "Nama Lengkap Kamu"
+git config --global user.email "email-terverifikasi-github@example.com"
 git config user.email
 ```
 
-### 2. Clone and Verify Branch Push Access
+### 2. Clone Repository dan Uji Push Branch Fitur
 
 ```bash
-git clone [https://github.com/](https://github.com/)<owner>/nutech-kelompokX.git
-cd nutech-kelompokX
+git clone [https://github.com/UlwanLuthfi/nutech-kelompok6.git](https://github.com/UlwanLuthfi/nutech-kelompok6.git)
+cd nutech-kelompok6
 git fetch --all
 git checkout develop
 git pull origin develop
-git checkout -b feature/<role>-<short-task>
+git checkout -b feature/<kode-peran>-<tugas-singkat>
 ```
 
-Example branch names: `feature/a2-health-endpoint`, `feature/a3-dockerfile`.
+Contoh nama branch: `feature/a2-health-endpoint`, `feature/a3-dockerfile`.
 
-1. Make a meaningful change inside your assigned folder or file.
-2. Stage, commit (Conventional Commits format in English), and push your branch:
+1. Kerjakan perubahan bermakna pada folder atau file sesuai pembagian tugas.
+2. Stage, commit (disarankan memakai format Conventional Commits), lalu push branch fitur:
 
 ```bash
-git add <your-file-or-folder>
+git add <file-atau-folder-kamu>
 git commit -m "feat(app): add /health endpoint"
-git push -u origin feature/<role>-<short-task>
+git push -u origin feature/<kode-peran>-<tugas-singkat>
 ```
 
-If `git push` succeeds without a 403/permission error, your access is verified. (Direct pushes to `main` and `develop` are intentionally blocked.)
+Jika `git push` berhasil tanpa error `403` atau masalah permission, berarti akses Git sudah terverifikasi. (Direct push ke `main` dan `develop` sengaja diblokir oleh branch protection.)
 
-### 3. Pull Request and Commit Counting Rules
+### 3. Aturan Pull Request dan Perhitungan Commit
 
-* Open a Pull Request from `feature/*` targeting `develop` (only `develop` or `hotfix/*` targets `main`).
-* Wait for at least **1 reviewer approval** from your review pair (authors cannot approve their own PR):
+* Buat Pull Request dari branch `feature/*` ke `develop` (hanya `develop` atau `hotfix/*` yang diarahkan ke `main`).
+* Tunggu minimal **1 approval reviewer** sesuai pasangan review (pembuat PR tidak boleh menyetujui PR sendiri):
   * `A1 <-> A2`
   * `A3 <-> A7`
   * `A4 <-> A5`
   * `A6 <-> A7`
   * `A8 <-> A9`
-* **ALWAYS click "Create a merge commit".** Never use Squash Merge, or multiple commits will collapse into one.
-* Check non-merge commit counts before final release:
+* **WAJIB klik "Create a merge commit".** Jangan memakai Squash Merge agar beberapa commit dalam satu PR tidak melebur menjadi 1 commit.
+* Cek jumlah commit non-merge sebelum rilis final ke `main`:
 
 ```bash
 git shortlog -sne --no-merges origin/main
 ```
 
-## Local Setup
+## Menjalankan Proyek Secara Lokal
 
-*(To be completed by A1/A3 once `docker-compose.yml` is finalized on H3.)*
+*(Akan dilengkapi oleh A1/A3 setelah `docker-compose.yml` selesai dirangkai pada H3.)*
 
-## Triggering the CI/CD Pipeline
+## Cara Men-trigger Pipeline CI/CD
 
-*(To be completed by A4/A7 once Jenkins Multibranch Pipeline and webhook tunnel are active on H3-H4.)*
+*(Akan dilengkapi oleh A4/A7 setelah Multibranch Pipeline Jenkins dan tunnel webhook aktif pada H3-H4.)*
