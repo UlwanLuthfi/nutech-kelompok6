@@ -1,0 +1,13 @@
+node_modules/
+.venv/
+venv/
+build/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*vault_pass*
+vault-pass.txt
