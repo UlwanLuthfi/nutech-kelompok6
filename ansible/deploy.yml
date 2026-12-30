@@ -1,0 +1,26 @@
+---
+- name: Validasi konfigurasi deployment NuTech Digital
+  hosts: app
+  become: true
+
+  tasks:
+    - name: Validasi environment deployment
+      ansible.builtin.assert:
+        that:
+          - deploy_env in ['staging', 'production']
+          - db_name is defined
+          - db_user is defined
+          - db_password is defined
+          - db_password | length > 0
+          - app_version is match('^sha-[0-9a-f]+$')
+          - app_version != 'sha-0000000'
+          - app_port == (3001 if deploy_env == 'staging' else 3002)
+        fail_msg: "Konfigurasi deployment belum lengkap atau tidak valid."
+
+    - name: Tampilkan ringkasan konfigurasi
+      ansible.builtin.debug:
+        msg:
+          - "Environment: {{ deploy_env }}"
+          - "Image: ghcr.io/ulwanluthfi/nutech-app:{{ app_version }}"
+          - "Database: {{ db_name }}"
+          - "Port host: {{ app_port }}"

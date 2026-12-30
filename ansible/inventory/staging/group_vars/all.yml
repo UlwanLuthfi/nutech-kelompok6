@@ -1,0 +1,5 @@
+---
+deploy_env: staging
+app_version: sha-0000000
+db_name: nutech_staging
+app_port: 3001
