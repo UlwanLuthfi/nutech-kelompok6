@@ -1,0 +1,74 @@
+# Alert rules - NuTech Digital E-Commerce (kelompok 6)
+# Label "category" dipakai untuk memisahkan alert keamanan dari alert operasional.
+# Ambang batas disesuaikan untuk skala lab dan bisa diubah sesuai kebutuhan.
+
+groups:
+  - name: nutech-availability
+    rules:
+      - alert: AppDown
+        expr: up{job="nutech-app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: availability
+        annotations:
+          summary: "Aplikasi {{ $labels.env }} tidak dapat di-scrape"
+          description: "Target {{ $labels.instance }} (env {{ $labels.env }}) tidak merespons selama lebih dari 1 menit."
+
+  - name: nutech-security
+    rules:
+      # Lonjakan error server: bisa berasal dari eksploitasi, input berbahaya, atau serangan yang membuat aplikasi tidak stabil.
+      - alert: HighServerErrorRate
+        expr: |
+          (
+            sum by (env) (rate(http_requests_total{status=~"5.."}[2m]))
+            / sum by (env) (rate(http_requests_total[2m]))
+          ) > 0.05
+          and sum by (env) (rate(http_requests_total[2m])) > 0.1
+        for: 2m
+        labels:
+          severity: critical
+          category: security
+        annotations:
+          summary: "Error 5xx tinggi di {{ $labels.env }}"
+          description: "Rasio respons 5xx mencapai {{ $value | humanizePercentage }} (ambang 5%) selama lebih dari 2 menit."
+
+      # Lonjakan 4xx (404 dan 400): pola khas pemindaian endpoint atau pengiriman input tidak valid berulang.
+      - alert: HighClientErrorRate
+        expr: |
+          (
+            sum by (env) (rate(http_requests_total{status=~"4.."}[2m]))
+            / sum by (env) (rate(http_requests_total[2m]))
+          ) > 0.3
+          and sum by (env) (rate(http_requests_total[2m])) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "Lonjakan error 4xx di {{ $labels.env }} (indikasi scanning)"
+          description: "Rasio respons 4xx mencapai {{ $value | humanizePercentage }} (ambang 30%) selama lebih dari 2 menit."
+
+      # Lonjakan trafik mendadak: indikasi flood atau DoS skala kecil.
+      - alert: TrafficSpike
+        expr: sum by (env) (rate(http_requests_total[1m])) > 20
+        for: 1m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "Lonjakan trafik tidak wajar di {{ $labels.env }}"
+          description: "Laju request mencapai {{ $value | printf \"%.1f\" }} req/detik (ambang 20 req/detik) selama lebih dari 1 menit."
+
+  - name: nutech-performance
+    rules:
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum by (le, env) (rate(http_request_duration_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "Latensi P95 tinggi di {{ $labels.env }}"
+          description: "Latensi P95 mencapai {{ $value | printf \"%.2f\" }} detik (ambang 1 detik) selama lebih dari 5 menit."

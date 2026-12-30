@@ -8,6 +8,9 @@ global:
   external_labels:
     project: nutech-capstone
 
+rule_files:
+  - /etc/prometheus/alert.rules.yml
+  
 scrape_configs:
   # Prometheus memantau dirinya sendiri
   - job_name: prometheus
