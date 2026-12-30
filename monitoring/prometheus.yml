@@ -1,0 +1,44 @@
+# Prometheus - NuTech Digital E-Commerce (kelompok 6)
+# Semua target memakai nama container di network nutech-obs-net (lihat README).
+# Label "env" membedakan staging dan production karena aplikasi tidak mencetak label env sendiri.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    project: nutech-capstone
+
+scrape_configs:
+  # Prometheus memantau dirinya sendiri
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Metrik aplikasi Node.js (GET /metrics): http_requests_total,
+  # http_request_duration_seconds, http_active_requests
+  - job_name: nutech-app
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["app-staging:3000"]
+        labels:
+          env: staging
+      - targets: ["app-prod:3000"]
+        labels:
+          env: production
+
+  # Metrik host (CPU, memori, disk)
+  - job_name: node-exporter
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  # Metrik container (port container cAdvisor 8080, port host 8085)
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+
+  # Metrik Nginx production dari stub_status
+  - job_name: nginx
+    static_configs:
+      - targets: ["nginx-exporter:9113"]
+        labels:
+          env: production
