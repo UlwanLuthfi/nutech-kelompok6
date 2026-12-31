@@ -1,4 +1,4 @@
-# NuTech Digital E-Commerce (Capstone DevSecOps)
+﻿# NuTech Digital E-Commerce (Capstone DevSecOps)
 
 Pipeline DevSecOps end-to-end untuk aplikasi e-commerce berbasis Node.js (Express) dan PostgreSQL (katalog produk, keranjang, dan checkout). Proyek ini mengintegrasikan GitFlow, Jenkins CI/CD, SonarQube SAST, otomasi Ansible, container multi-stage Docker, monitoring Prometheus/Grafana, dan centralized logging dengan ELK Stack.
 
@@ -6,22 +6,22 @@ Pipeline DevSecOps end-to-end untuk aplikasi e-commerce berbasis Node.js (Expres
 
 ```text
 .
-├── app/                         # Aplikasi Node.js Express, koneksi PostgreSQL, dan unit test Jest
-├── jenkins/                     # Dokumentasi konfigurasi Jenkins dan helper notifikasi
-├── ansible/
-│   ├── inventory/
-│   │   ├── staging/
-│   │   └── production/
-│   ├── provision.yml
-│   └── deploy.yml
-├── nginx/                       # Konfigurasi nginx.conf kustom (stub_status dan $request_time)
-├── monitoring/                  # prometheus.yml dan alert.rules.yml
-├── grafana/
-│   └── provisioning/dashboards/ # YAML provider dan JSON dashboard 8 panel
-├── elk/                         # logstash.conf, filebeat.yml, dan saved objects Kibana
-├── docs/                        # Diagram arsitektur dan dokumentasi teknis kelompok
-├── Jenkinsfile                  # Declarative Multibranch Pipeline
-└── docker-compose.yml           # Stack runtime lokal dan terintegrasi
+â”œâ”€â”€ app/                         # Aplikasi Node.js Express, koneksi PostgreSQL, dan unit test Jest
+â”œâ”€â”€ jenkins/                     # Dokumentasi konfigurasi Jenkins dan helper notifikasi
+â”œâ”€â”€ ansible/
+â”‚   â”œâ”€â”€ inventory/
+â”‚   â”‚   â”œâ”€â”€ staging/
+â”‚   â”‚   â””â”€â”€ production/
+â”‚   â”œâ”€â”€ provision.yml
+â”‚   â””â”€â”€ deploy.yml
+â”œâ”€â”€ nginx/                       # Konfigurasi nginx.conf kustom (stub_status dan $request_time)
+â”œâ”€â”€ monitoring/                  # prometheus.yml dan alert.rules.yml
+â”œâ”€â”€ grafana/
+â”‚   â””â”€â”€ provisioning/dashboards/ # YAML provider dan JSON dashboard 8 panel
+â”œâ”€â”€ elk/                         # logstash.conf, filebeat.yml, dan saved objects Kibana
+â”œâ”€â”€ docs/                        # Diagram arsitektur dan dokumentasi teknis kelompok
+â”œâ”€â”€ Jenkinsfile                  # Declarative Multibranch Pipeline
+â””â”€â”€ docker-compose.yml           # Stack runtime lokal dan terintegrasi
 ```
 
 ## Alur Arsitektur
@@ -175,8 +175,16 @@ git shortlog -sne --no-merges origin/main
 
 ## Menjalankan Proyek Secara Lokal
 
-*(Akan dilengkapi oleh A1/A3 setelah `docker-compose.yml` selesai dirangkai pada H3.)*
+1. Pastikan **Docker Desktop** sudah berjalan (*Engine running*).
+2. Salin template environment dengan `cp .env.example .env` lalu sesuaikan password lokal bila perlu.
+3. Jalankan seluruh stack (`db`, `app`, `nginx`, `prometheus`) dengan `docker compose up -d --build`, lalu cek statusnya dengan `docker compose ps` hingga semua service berstatus `healthy`.
+4. Verifikasi endpoint lokal:
+   * Aplikasi via Nginx: `http://localhost:8080` dan `http://localhost:8080/health`
+   * API produk (uji koneksi PostgreSQL): `http://localhost:8080/api/products`
+   * Prometheus UI: `http://localhost:9090`
+5. Hentikan stack dengan `docker compose down` (data volume tetap tersimpan).
 
 ## Cara Men-trigger Pipeline CI/CD
 
 *(Akan dilengkapi oleh A4/A7 setelah Multibranch Pipeline Jenkins dan tunnel webhook aktif pada H3-H4.)*
+
