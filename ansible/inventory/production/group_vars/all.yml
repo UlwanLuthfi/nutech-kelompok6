@@ -1,0 +1,5 @@
+---
+deploy_env: production
+app_version: sha-0000000
+db_name: nutech_prod
+app_port: 3002
