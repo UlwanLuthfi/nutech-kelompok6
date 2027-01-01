@@ -4,6 +4,13 @@
   become: true
 
   tasks:
+    - name: Pastikan server menggunakan Ubuntu
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == "Ubuntu"
+        fail_msg: "Provisioning NuTech Digital hanya mendukung server Ubuntu."
+        success_msg: "Sistem operasi server sesuai: Ubuntu."
+
     - name: Update cache package APT
       ansible.builtin.apt:
         update_cache: true
