@@ -4,6 +4,13 @@
   become: true
 
   tasks:
+    - name: Pastikan server menggunakan Ubuntu
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == "Ubuntu"
+        fail_msg: "Provisioning NuTech Digital hanya mendukung server Ubuntu."
+        success_msg: "Sistem operasi server sesuai: Ubuntu."
+
     - name: Update cache package APT
       ansible.builtin.apt:
         update_cache: true
@@ -27,3 +34,44 @@
         name: docker
         state: started
         enabled: true
+
+    - name: Verifikasi versi Docker
+      ansible.builtin.command:
+        argv:
+          - docker
+          - --version
+      register: docker_version
+      changed_when: false
+
+    - name: Verifikasi versi Docker Compose
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - version
+      register: compose_version
+      changed_when: false
+
+    - name: Verifikasi versi Java
+      ansible.builtin.command:
+        argv:
+          - java
+          - -version
+      register: java_version
+      changed_when: false
+
+    - name: Verifikasi versi Python
+      ansible.builtin.command:
+        argv:
+          - python3
+          - --version
+      register: python_version
+      changed_when: false
+
+    - name: Tampilkan hasil verifikasi provisioning
+      ansible.builtin.debug:
+        msg:
+          - "{{ docker_version.stdout }}"
+          - "{{ compose_version.stdout }}"
+          - "{{ java_version.stderr | default(java_version.stdout) }}"
+          - "{{ python_version.stdout }}"
