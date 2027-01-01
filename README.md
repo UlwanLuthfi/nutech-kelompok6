@@ -1,4 +1,4 @@
-﻿# NuTech Digital E-Commerce (Capstone DevSecOps)
+# NuTech Digital E-Commerce (Capstone DevSecOps)
 
 Pipeline DevSecOps end-to-end untuk aplikasi e-commerce berbasis Node.js (Express) dan PostgreSQL (katalog produk, keranjang, dan checkout). Proyek ini mengintegrasikan GitFlow, Jenkins CI/CD, SonarQube SAST, otomasi Ansible, container multi-stage Docker, monitoring Prometheus/Grafana, dan centralized logging dengan ELK Stack.
 
@@ -6,22 +6,22 @@ Pipeline DevSecOps end-to-end untuk aplikasi e-commerce berbasis Node.js (Expres
 
 ```text
 .
-â”œâ”€â”€ app/                         # Aplikasi Node.js Express, koneksi PostgreSQL, dan unit test Jest
-â”œâ”€â”€ jenkins/                     # Dokumentasi konfigurasi Jenkins dan helper notifikasi
-â”œâ”€â”€ ansible/
-â”‚   â”œâ”€â”€ inventory/
-â”‚   â”‚   â”œâ”€â”€ staging/
-â”‚   â”‚   â””â”€â”€ production/
-â”‚   â”œâ”€â”€ provision.yml
-â”‚   â””â”€â”€ deploy.yml
-â”œâ”€â”€ nginx/                       # Konfigurasi nginx.conf kustom (stub_status dan $request_time)
-â”œâ”€â”€ monitoring/                  # prometheus.yml dan alert.rules.yml
-â”œâ”€â”€ grafana/
-â”‚   â””â”€â”€ provisioning/dashboards/ # YAML provider dan JSON dashboard 8 panel
-â”œâ”€â”€ elk/                         # logstash.conf, filebeat.yml, dan saved objects Kibana
-â”œâ”€â”€ docs/                        # Diagram arsitektur dan dokumentasi teknis kelompok
-â”œâ”€â”€ Jenkinsfile                  # Declarative Multibranch Pipeline
-â””â”€â”€ docker-compose.yml           # Stack runtime lokal dan terintegrasi
+├── app/                         # Aplikasi Node.js Express, koneksi PostgreSQL, dan unit test Jest
+├── jenkins/                     # Dokumentasi konfigurasi Jenkins dan helper notifikasi
+├── ansible/
+│   ├── inventory/
+│   │   ├── staging/
+│   │   └── production/
+│   ├── provision.yml
+│   └── deploy.yml
+├── nginx/                       # Konfigurasi nginx.conf kustom (stub_status dan $request_time)
+├── monitoring/                  # prometheus.yml dan alert.rules.yml
+├── grafana/
+│   └── provisioning/dashboards/ # YAML provider dan JSON dashboard 8 panel
+├── elk/                         # logstash.conf, filebeat.yml, dan saved objects Kibana
+├── docs/                        # Diagram arsitektur dan dokumentasi teknis kelompok
+├── Jenkinsfile                  # Declarative Multibranch Pipeline
+└── docker-compose.yml           # Stack runtime lokal dan terintegrasi
 ```
 
 ## Alur Arsitektur
@@ -113,7 +113,7 @@ Dilarang melakukan commit nilai sensitif atau file `.env`. Simpan semua secret d
     co.elastic.logs/enabled: "true"
   ```
 * **Pola Indeks Elasticsearch:** `nginx-logs-*` dan `app-logs-*`.
-* **Runtime dan Dependensi Startup:** Aplikasi dibangun dan diaudit dengan Node.js `v24` (disarankan base image `node:24-alpine` untuk Dockerfile). Saat startup, `init(db)` langsung memanggil `process.exit(1)` bila PostgreSQL belum siap, sehingga Compose wajib memakai `depends_on` ke `db` dengan `condition: service_healthy` dan `restart: unless-stopped`.
+* **Runtime dan Dependensi Startup:** Aplikasi menggunakan Node.js `v20` (`node:20-alpine` di Dockerfile dan Jenkins agent; diaudit lokal pada `v24.18.0`). Saat startup, `init(db)` langsung memanggil `process.exit(1)` bila PostgreSQL belum siap, sehingga Compose wajib memakai `depends_on` ke `db` dengan `condition: service_healthy` dan `restart: unless-stopped`.
 * **Perintah CI & Laporan Coverage:** Jalankan `npm ci`, `npm run build`, dan `npm test` dari folder `app/`. Laporan coverage untuk SonarQube berada di `app/coverage/lcov.info`.
 
 ---
@@ -175,7 +175,7 @@ git shortlog -sne --no-merges origin/main
 
 ## Menjalankan Proyek Secara Lokal
 
-1. Pastikan **Docker Desktop** sudah berjalan (*Engine running*).
+1. Pastikan **Docker Engine** sudah berjalan (di Windows/macOS gunakan **Docker Desktop** dengan status *Engine running*).
 2. Salin template environment dengan `cp .env.example .env` lalu sesuaikan password lokal bila perlu.
 3. Jalankan seluruh stack (`db`, `app`, `nginx`, `prometheus`) dengan `docker compose up -d --build`, lalu cek statusnya dengan `docker compose ps` hingga semua service berstatus `healthy`.
 4. Verifikasi endpoint lokal:
