@@ -78,6 +78,7 @@ Playbook yang memuat variabel Vault dijalankan dengan opsi `--ask-vault-pass` ag
 
 Playbook `provision.yml` bertugas:
 
+- Memastikan sistem operasi server menggunakan Ubuntu.
 - Memperbarui cache paket APT.
 - Memasang Docker dan Docker Compose V2.
 - Memasang Java 21 dan Python beserta dependensinya.
