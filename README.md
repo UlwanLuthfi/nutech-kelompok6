@@ -1,4 +1,4 @@
-# NuTech Digital E-Commerce (Capstone DevSecOps)
+﻿# NuTech Digital E-Commerce (Capstone DevSecOps)
 
 Pipeline DevSecOps end-to-end untuk aplikasi e-commerce berbasis Node.js (Express) dan PostgreSQL (katalog produk, keranjang, dan checkout). Proyek ini mengintegrasikan GitFlow, Jenkins CI/CD, SonarQube SAST, otomasi Ansible, container multi-stage Docker, monitoring Prometheus/Grafana, dan centralized logging dengan ELK Stack.
 
@@ -6,22 +6,22 @@ Pipeline DevSecOps end-to-end untuk aplikasi e-commerce berbasis Node.js (Expres
 
 ```text
 .
-├── app/                         # Aplikasi Node.js Express, koneksi PostgreSQL, dan unit test Jest
-├── jenkins/                     # Dokumentasi konfigurasi Jenkins dan helper notifikasi
-├── ansible/
-│   ├── inventory/
-│   │   ├── staging/
-│   │   └── production/
-│   ├── provision.yml
-│   └── deploy.yml
-├── nginx/                       # Konfigurasi nginx.conf kustom (stub_status dan $request_time)
-├── monitoring/                  # prometheus.yml dan alert.rules.yml
-├── grafana/
-│   └── provisioning/dashboards/ # YAML provider dan JSON dashboard 8 panel
-├── elk/                         # logstash.conf, filebeat.yml, dan saved objects Kibana
-├── docs/                        # Diagram arsitektur dan dokumentasi teknis kelompok
-├── Jenkinsfile                  # Declarative Multibranch Pipeline
-└── docker-compose.yml           # Stack runtime lokal dan terintegrasi
+â”œâ”€â”€ app/                         # Aplikasi Node.js Express, koneksi PostgreSQL, dan unit test Jest
+â”œâ”€â”€ jenkins/                     # Dokumentasi konfigurasi Jenkins dan helper notifikasi
+â”œâ”€â”€ ansible/
+â”‚   â”œâ”€â”€ inventory/
+â”‚   â”‚   â”œâ”€â”€ staging/
+â”‚   â”‚   â””â”€â”€ production/
+â”‚   â”œâ”€â”€ provision.yml
+â”‚   â””â”€â”€ deploy.yml
+â”œâ”€â”€ nginx/                       # Konfigurasi nginx.conf kustom (stub_status dan $request_time)
+â”œâ”€â”€ monitoring/                  # prometheus.yml dan alert.rules.yml
+â”œâ”€â”€ grafana/
+â”‚   â””â”€â”€ provisioning/dashboards/ # YAML provider dan JSON dashboard 8 panel
+â”œâ”€â”€ elk/                         # logstash.conf, filebeat.yml, dan saved objects Kibana
+â”œâ”€â”€ docs/                        # Diagram arsitektur dan dokumentasi teknis kelompok
+â”œâ”€â”€ Jenkinsfile                  # Declarative Multibranch Pipeline
+â””â”€â”€ docker-compose.yml           # Stack runtime lokal dan terintegrasi
 ```
 
 ## Alur Arsitektur
@@ -39,7 +39,7 @@ Metrik:  App (/metrics), node-exporter, cAdvisor, nginx-exporter -> Prometheus -
 Log:     Container (Filebeat) -> Logstash (5044) -> Elasticsearch -> Kibana
 ```
 
-*(Ganti atau sematkan gambar diagram arsitektur final dari folder `docs/` di bagian ini.)*
+Detail diagram interaktif (Mermaid) dan penjelasan tiap layer tersedia di `docs/architecture.md`, sedangkan panduan alur kerja branch tersedia di `docs/gitflow.md`. Aset diagram statis tersimpan di `docs/architecture.svg` dan `docs/pipeline.svg`.
 
 ## Kontrak Teknis Bersama
 
@@ -85,22 +85,27 @@ Dilarang melakukan commit nilai sensitif atau file `.env`. Simpan semua secret d
 | Variabel | Contoh (Staging) | Contoh (Production) | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `NODE_ENV` | `production` | `production` | Mode runtime Node.js |
-| `DEPLOY_ENV` | `staging` | `production` | Label environment untuk log dan metrik |
-| `APP_PORT` | `3000` | `3000` | Port internal Express |
-| `APP_VERSION` | `sha-0000000` | `sha-0000000` | Tag image yang di-inject Ansible |
-| `DB_HOST` | `db-staging` | `db-prod` | Hostname service PostgreSQL |
-| `DB_PORT` | `5432` | `5432` | Port internal PostgreSQL |
-| `DB_NAME` | `nutech_staging` | `nutech_prod` | Nama database |
-| `DB_USER` | `nutech_app` | `nutech_app` | User database |
+| `DEPLOY_ENV` | `staging` | `production` | Label environment untuk Compose/Ansible (belum dibaca langsung oleh `app/`) |
+| `APP_PORT` | `3000` | `3000` | Catatan: `app/src/server.js` saat ini hardcode listen di port `3000`; variabel `app_port` Ansible dipakai untuk mapping port host |
+| `APP_VERSION` | `sha-0000000` | `sha-0000000` | Tag image yang di-inject Ansible dan dikembalikan oleh `GET /health` (default `dev`) |
+| `DB_HOST` | `db-staging` | `db-prod` | Hostname service PostgreSQL (default `localhost`) |
+| `DB_PORT` | `5432` | `5432` | Catatan: `app/src/db.js` belum membaca `DB_PORT`, sehingga port internal PostgreSQL wajib `5432` |
+| `DB_NAME` | `nutech_staging` | `nutech_prod` | Nama database (default kode adalah `nutech`, wajib diisi eksplisit) |
+| `DB_USER` | `nutech_app` | `nutech_app` | User database (default kode adalah `nutech`, wajib diisi eksplisit) |
 | `DB_PASSWORD` | *(secret Vault)* | *(secret Vault)* | Password database |
-| `LOG_LEVEL` | `info` | `info` | Level log minimum |
-| `SIMULATE_UNHEALTHY` | `false` | `false` | Flag opsional untuk memaksa `/health` HTTP 500 saat uji rollback |
+| `FORCE_UNHEALTHY` | `false` | `false` | Set ke `true` untuk memaksa `GET /health` mengembalikan HTTP `500` saat uji rollback (menggantikan nama lama `SIMULATE_UNHEALTHY`) |
 
-### 4. Kontrak Endpoint dan Logging
+### 4. Kontrak Endpoint, Logging, dan Runtime Aplikasi
 
-* **Health Check (`GET /health`):** Mengembalikan HTTP `200` dengan JSON `{ "status": "ok" }` saat normal, dan HTTP `500` saat unhealthy atau simulasi kegagalan.
-* **Metrics (`GET /metrics`):** Format eksposisi Prometheus berisi counter HTTP request (berlabel status code dan method/route) serta histogram durasi request (untuk p50/p95/p99).
-* **Format Log Aplikasi:** JSON satu baris ke stdout minimal memuat `timestamp`, `level` (`INFO`, `WARN`, atau `ERROR`), `service`, `env`, dan `message`.
+* **Health Check (`GET /health`):**
+  * Sehat: HTTP `200` dengan body `{"status":"ok","version":"<APP_VERSION>"}`.
+  * Database mati/tidak terjangkau: HTTP `503` dengan body `{"status":"db_down"}`.
+  * Simulasi gagal (`FORCE_UNHEALTHY=true`): HTTP `500` dengan body `{"status":"forced"}`.
+* **Metrics (`GET /metrics`):** Format eksposisi Prometheus yang mengekspor:
+  * `http_requests_total` (Counter, label `method`, `route`, `status`).
+  * `http_request_duration_seconds` (Histogram, label `method`, `route`, `status`).
+  * `http_active_requests` (Gauge, request aktif saat ini).
+* **Format Log Aplikasi:** JSON satu baris ke stdout dengan field `time` (ISO 8601, bukan `timestamp`), `level` (`INFO`, `WARN`, atau `ERROR`), `message`, dan field tambahan (`method`, `url`, `status`, atau `error`). Field `service` dan `env` belum dicetak aplikasi, sehingga pemisahan log staging/production di ELK memakai metadata container Filebeat. Scrape `/metrics` dan `/health` juga tercatat sebagai `INFO` (opsional difilter di Logstash agar Top 10 URL Kibana tidak penuh).
 * **Format Log Nginx:** `log_format` kustom wajib memuat `$request_time` untuk parsing Grok di Logstash.
 * **Label Filebeat Autodiscover:** Setiap container yang dipantau di `docker-compose.yml` wajib diberi label berikut:
   ```yaml
@@ -108,6 +113,8 @@ Dilarang melakukan commit nilai sensitif atau file `.env`. Simpan semua secret d
     co.elastic.logs/enabled: "true"
   ```
 * **Pola Indeks Elasticsearch:** `nginx-logs-*` dan `app-logs-*`.
+* **Runtime dan Dependensi Startup:** Aplikasi dibangun dan diaudit dengan Node.js `v24` (disarankan base image `node:24-alpine` untuk Dockerfile). Saat startup, `init(db)` langsung memanggil `process.exit(1)` bila PostgreSQL belum siap, sehingga Compose wajib memakai `depends_on` ke `db` dengan `condition: service_healthy` dan `restart: unless-stopped`.
+* **Perintah CI & Laporan Coverage:** Jalankan `npm ci`, `npm run build`, dan `npm test` dari folder `app/`. Laporan coverage untuk SonarQube berada di `app/coverage/lcov.info`.
 
 ---
 
@@ -168,8 +175,16 @@ git shortlog -sne --no-merges origin/main
 
 ## Menjalankan Proyek Secara Lokal
 
-*(Akan dilengkapi oleh A1/A3 setelah `docker-compose.yml` selesai dirangkai pada H3.)*
+1. Pastikan **Docker Desktop** sudah berjalan (*Engine running*).
+2. Salin template environment dengan `cp .env.example .env` lalu sesuaikan password lokal bila perlu.
+3. Jalankan seluruh stack (`db`, `app`, `nginx`, `prometheus`) dengan `docker compose up -d --build`, lalu cek statusnya dengan `docker compose ps` hingga semua service berstatus `healthy`.
+4. Verifikasi endpoint lokal:
+   * Aplikasi via Nginx: `http://localhost:8080` dan `http://localhost:8080/health`
+   * API produk (uji koneksi PostgreSQL): `http://localhost:8080/api/products`
+   * Prometheus UI: `http://localhost:9090`
+5. Hentikan stack dengan `docker compose down` (data volume tetap tersimpan).
 
 ## Cara Men-trigger Pipeline CI/CD
 
 *(Akan dilengkapi oleh A4/A7 setelah Multibranch Pipeline Jenkins dan tunnel webhook aktif pada H3-H4.)*
+
