@@ -49,7 +49,7 @@ Seluruh anggota wajib mengikuti daftar nama service, port, variabel environment,
 
 | Service | Host Port | Container Port | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `nginx-prod` | `8080` | `80` | Entry point production (`stub_status` internal di port `8082`) |
+| `nginx-prod` | `8080` | `80` | Entry point production (`stub_status` internal di `/nginx_status` port `8082`) |
 | `nginx-staging` | `8081` | `80` | Entry point staging |
 | `app-prod` | `3002` (debug saja) | `3000` | Container Node.js Express production |
 | `app-staging` | `3001` (debug saja) | `3000` | Container Node.js Express staging |
@@ -59,7 +59,7 @@ Seluruh anggota wajib mengikuti daftar nama service, port, variabel environment,
 | `sonarqube` | `9000` | `9000` | Gunakan mode severity Standard Experience |
 | `cadvisor` | `8085` | `8080` | Exporter metrik container |
 | `node-exporter` | `9100` | `9100` | Exporter metrik sistem host |
-| `nginx-exporter` | `9113` | `9113` | Scrape `stub_status` Nginx |
+| `nginx-exporter` | `9113` | `9113` | Scrape `/nginx_status` (`stub_status`) Nginx |
 | `prometheus` | `9090` | `9090` | Scrape app, host, cAdvisor, dan Nginx |
 | `alertmanager` | `9093` | `9093` | Meneruskan alert ke Discord Webhook tim |
 | `grafana` | `3030` | `3000` | Digeser dari `3000` agar tidak bentrok dengan `app` |
