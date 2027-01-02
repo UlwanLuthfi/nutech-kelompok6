@@ -19,6 +19,7 @@ services:
       co.elastic.logs/enabled: "true"
 
   app:
+    image: ${APP_IMAGE:-nutech-app}:${APP_VERSION:-dev}
     build:
       context: ./app
       target: production
@@ -34,17 +35,17 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      FORCE_UNHEALTHY: ${FORCE_UNHEALTHY:-false}
     depends_on:
       db:
         condition: service_healthy
-    volumes:
-      - app-logs:/app/logs
     networks:
       - nutech-net
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
       interval: 15s
       timeout: 5s
+      start_period: 20s
       retries: 3
     labels:
       co.elastic.logs/enabled: "true"
@@ -53,7 +54,7 @@ services:
     image: nginx:1.27-alpine
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "${NGINX_PORT:-8080}:80"
     expose:
       - "8082"
     volumes:
@@ -73,10 +74,11 @@ services:
       co.elastic.logs/enabled: "true"
 
   prometheus:
-    image: prom/prometheus:latest
+    # Replace PROMETHEUS_VERSION in .env with a verified release tag before final submission.
+    image: prom/prometheus:${PROMETHEUS_VERSION:-latest}
     restart: unless-stopped
     ports:
-      - "9090:9090"
+      - "${PROMETHEUS_PORT:-9090}:9090"
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prom-data:/prometheus
@@ -92,10 +94,9 @@ services:
 
 networks:
   nutech-net:
-    name: nutech-net
+    name: ${NETWORK_NAME:-nutech-net}
 
 volumes:
   db-data:
-  app-logs:
   nginx-logs:
   prom-data:

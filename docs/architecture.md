@@ -77,7 +77,7 @@ flowchart TB
 
     PROM -->|"Scrape /metrics"| AS
     PROM -->|"Scrape /metrics"| AP
-    NXE -->|"stub_status :8082"| NP
+    NXE -->|"/nginx_status :8082"| NP
 
     STG -.->|"Log container dan Nginx"| FB
     PRD -.->|"Log container dan Nginx"| FB
