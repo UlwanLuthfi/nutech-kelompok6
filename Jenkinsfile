@@ -61,11 +61,31 @@ pipeline {
     }
 
     post {
-        success {
-            echo 'CI BERHASIL'
+            success {
+                echo 'CI BERHASIL'
+                withCredentials([
+                    string(credentialsId: 'telegram-bot-token', variable: 'TG_TOKEN'),
+                    string(credentialsId: 'telegram-chat-id', variable: 'TG_CHAT_ID')
+                ]) {
+                    sh '''
+                        set +x
+                        MSG=$(printf '[CI BERHASIL]\\nJob: %s\\nBranch: %s\\nBuild: #%s\\nURL: %s' "$JOB_NAME" "${BRANCH_NAME:-unknown}" "$BUILD_NUMBER" "$BUILD_URL")
+                        curl -sSf --max-time 15 -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" --data-urlencode "chat_id=${TG_CHAT_ID}" --data-urlencode "text=${MSG}" > /dev/null
+                    '''
+                }
+            }
+            failure {
+                echo 'CI GAGAL - periksa stage yang merah'
+                withCredentials([
+                    string(credentialsId: 'telegram-bot-token', variable: 'TG_TOKEN'),
+                    string(credentialsId: 'telegram-chat-id', variable: 'TG_CHAT_ID')
+                ]) {
+                    sh '''
+                        set +x
+                        MSG=$(printf '[CI GAGAL]\\nJob: %s\\nBranch: %s\\nBuild: #%s\\nURL: %s' "$JOB_NAME" "${BRANCH_NAME:-unknown}" "$BUILD_NUMBER" "$BUILD_URL")
+                        curl -sSf --max-time 15 -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" --data-urlencode "chat_id=${TG_CHAT_ID}" --data-urlencode "text=${MSG}" > /dev/null
+                    '''
+                }
+            }
         }
-        failure {
-            echo 'CI GAGAL - periksa stage yang merah'
-        }
-    }
 }
