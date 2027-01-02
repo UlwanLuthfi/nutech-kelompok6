@@ -43,6 +43,21 @@ pipeline {
                 }
             }
         }
+
+        stage('Archive Artifact') {
+            steps {
+                archiveArtifacts(
+                    artifacts: 'app/package.json,app/package-lock.json,app/src/**,app/public/**,app/coverage/**',
+                    fingerprint: true,
+                    allowEmptyArchive: false
+                )
+            }
+            post {
+                failure {
+                    echo 'GAGAL pada stage Archive Artifact'
+                }
+            }
+        }
     }
 
     post {
