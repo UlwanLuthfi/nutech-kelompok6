@@ -20,5 +20,14 @@ pipeline {
                 }
             }
         }
+
+        stage('Unit Test') {
+            steps {
+                dir('app') {
+                    // Menjalankan jest --coverage (otomatis gagal jika coverage < 70%)
+                    sh 'npm test'
+                }
+            }
+        }
     }
 }
